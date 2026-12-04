@@ -95,6 +95,14 @@
       "proxied": true
     },
     {
+      "key": "test",
+      "type": "A",
+      "name": "test",
+      "ttl": 1,
+      "content": "15.235.119.97",
+      "proxied": true
+    },
+    {
       "key": "ts",
       "type": "A",
       "name": "ts",
