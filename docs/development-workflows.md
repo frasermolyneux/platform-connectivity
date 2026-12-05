@@ -63,6 +63,19 @@ in the root configuration implement the declared controls. Follow those
 definitions when changing supported controls and verify the plan before
 deployment.
 
+The `xtremeidiots.com` managed WAF exception for Invision ACP application
+uploads skips only rule `0f2da91cec674eb58006929e824b817c` in the Cloudflare
+Managed Ruleset. It precedes managed execution and requires a `POST` to
+`/admin/` on `test.xtremeidiots.com`, `xtremeidiots.com`, or
+`www.xtremeidiots.com`, with `app=core`, `module=applications`,
+`controller=applications`, and `do=upload`. Query argument order and additional
+arguments do not matter; missing or conflicting repeated values do not match.
+Other managed rulesets, rules, custom firewall protection, and rate limits
+remain enabled. Verify matching and non-matching requests using Cloudflare
+Trace with `skip_response=true`; do not submit a real application upload.
+Both forum hosts are in the production Terraform zone configuration; the
+Development Terraform environment intentionally has no public zones.
+
 Keep workload- or controller-owned DNS, rulesets and Worker routes with their
 current owners. Do not add a second Terraform binding for a resource already managed elsewhere.
 When ownership is ambiguous, stop and reconcile with the owner rather than

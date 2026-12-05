@@ -118,11 +118,53 @@ class CloudflareQuickWinsTests(unittest.TestCase):
 
     def test_managed_waf_runs_without_duc_exclusions(self):
         rules = self.xtremeidiots["rulesets"]["http_request_firewall_managed"]["rules"]
-        self.assertEqual(len(rules), 3)
-        for rule in rules:
+        execute_rules = [rule for rule in rules if rule["action"] == "execute"]
+        self.assertEqual(len(execute_rules), 3)
+        for rule in execute_rules:
             self.assertEqual(rule["action"], "execute")
             self.assertTrue(rule["enabled"])
             self.assertEqual(rule["expression"], "true")
+
+    def test_acp_upload_exception_skips_only_the_false_positive_before_execution(self):
+        rules = self.xtremeidiots["rulesets"]["http_request_firewall_managed"]["rules"]
+        exceptions = [rule for rule in rules if rule["action"] == "skip"]
+        self.assertEqual(len(exceptions), 1)
+        exception = exceptions[0]
+        self.assertEqual(exception["ref"], "invision_acp_application_upload")
+        self.assertTrue(exception["enabled"])
+        self.assertEqual(exception["action_parameters"], {
+            "rules": {
+                "efb7b8c949ac4650a09736fc376e9aee": [
+                    "0f2da91cec674eb58006929e824b817c"
+                ]
+            }
+        })
+        execute = next(
+            rule for rule in rules
+            if rule["action"] == "execute"
+            and rule["action_parameters"]["id"] == "efb7b8c949ac4650a09736fc376e9aee"
+        )
+        self.assertLess(rules.index(exception), rules.index(execute))
+
+    def test_acp_upload_exception_requires_exact_endpoint_and_unambiguous_arguments(self):
+        rules = self.xtremeidiots["rulesets"]["http_request_firewall_managed"]["rules"]
+        exception = next(
+            rule for rule in rules if rule["ref"] == "invision_acp_application_upload"
+        )
+        expected = (
+            '(http.host in {"test.xtremeidiots.com" "xtremeidiots.com" '
+            '"www.xtremeidiots.com"} and http.request.method eq "POST" '
+            'and http.request.uri.path eq "/admin/"'
+        )
+        for key, value in [
+            ("app", "core"), ("module", "applications"),
+            ("controller", "applications"), ("do", "upload"),
+        ]:
+            expected += (
+                f' and any(http.request.uri.args["{key}"][*] eq "{value}")'
+                f' and not any(http.request.uri.args["{key}"][*] ne "{value}")'
+            )
+        self.assertEqual(exception["expression"], expected + ")")
 
     def test_free_waf_scopes_only_declared_proxied_web_hosts(self):
         expected = {

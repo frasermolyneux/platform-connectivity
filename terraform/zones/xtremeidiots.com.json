@@ -287,6 +287,20 @@
       "description": "",
       "rules": [
         {
+          "ref": "invision_acp_application_upload",
+          "action": "skip",
+          "action_parameters": {
+            "rules": {
+              "efb7b8c949ac4650a09736fc376e9aee": [
+                "0f2da91cec674eb58006929e824b817c"
+              ]
+            }
+          },
+          "enabled": true,
+          "expression": "(http.host in {\"test.xtremeidiots.com\" \"xtremeidiots.com\" \"www.xtremeidiots.com\"} and http.request.method eq \"POST\" and http.request.uri.path eq \"/admin/\" and any(http.request.uri.args[\"app\"][*] eq \"core\") and not any(http.request.uri.args[\"app\"][*] ne \"core\") and any(http.request.uri.args[\"module\"][*] eq \"applications\") and not any(http.request.uri.args[\"module\"][*] ne \"applications\") and any(http.request.uri.args[\"controller\"][*] eq \"applications\") and not any(http.request.uri.args[\"controller\"][*] ne \"applications\") and any(http.request.uri.args[\"do\"][*] eq \"upload\") and not any(http.request.uri.args[\"do\"][*] ne \"upload\"))",
+          "description": "Allow Invision ACP application uploads on test and production for the PHP file upload false positive"
+        },
+        {
           "ref": "b005a97031524fd79f0bfde2a84bd4f9",
           "action": "execute",
           "action_parameters": {
