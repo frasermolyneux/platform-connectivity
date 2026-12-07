@@ -66,7 +66,7 @@
         "nosniff": false
       }
     },
-    "security_level": "essentially_off",
+    "security_level": "under_attack",
     "server_side_exclude": "on",
     "ssl": "full",
     "tls_1_2_only": "off",
@@ -459,6 +459,13 @@
         "enabled": true,
         "expression": "(http.request.uri.path ne \"/robots.txt\" and ((http.user_agent contains \"Amazonbot\") or (http.user_agent contains \"Anchor Browser\") or (http.user_agent contains \"Applebot\") or (http.user_agent contains \"archive.org_bot\") or (http.user_agent contains \"Arquivo-web-crawler\") or (http.user_agent contains \"Baiduspider\") or (http.user_agent contains \"bingbot\") or (http.user_agent contains \"Bytespider\") or (http.user_agent contains \"CCBot\") or (http.user_agent contains \"ClaudeBot\") or (http.user_agent contains \"FacebookBot\") or (http.user_agent contains \"Google-CloudVertexBot\") or (http.user_agent contains \"Manus-User\") or (http.user_agent contains \"meta-externalagent\") or (http.user_agent contains \"meta-externalfetcher\") or (http.user_agent contains \"Novellum\") or (http.user_agent contains \"PerplexityBot\") or (http.user_agent contains \"PetalBot\") or (http.user_agent contains \"ProRataInc\") or (http.user_agent contains \"Terracotta\") or (http.user_agent contains \"TikTokSpider\") or (http.user_agent contains \"Timpibot\")))",
         "ref": "[CF AI Audit]"
+      },
+      {
+        "ref": "challenge_discovery_traffic",
+        "action": "managed_challenge",
+        "description": "Challenge unverified traffic to the production Discovery page",
+        "enabled": true,
+        "expression": "(http.host eq \"www.xtremeidiots.com\" and http.request.method in {\"GET\" \"HEAD\"} and lower(http.request.uri.path) in {\"/discover\" \"/discover/\"} and not cf.client.bot)"
       }
     ]
   },
