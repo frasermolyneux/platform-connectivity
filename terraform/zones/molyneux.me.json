@@ -7,9 +7,26 @@
         "waf_custom_rules_enabled": false,
         "settings_preserve_existing": true,
         "dnssec_enabled": false,
-        "records": []
+        "records": [
+            {
+                "key": "invite",
+                "type": "A",
+                "name": "invite",
+                "ttl": 1,
+                "content": "5.196.80.194",
+                "proxied": true
+            }
+        ]
     },
-    "a_records": [],
+    "a_records": [
+        {
+            "name": "invite",
+            "ttl": 300,
+            "records": [
+                "5.196.80.194"
+            ]
+        }
+    ],
     "aaaa_records": [],
     "cname_records": [],
     "mx_records": [],
