@@ -27,8 +27,8 @@ Run `git diff --check` for every change. Markdown or Copilot-configuration-only 
 
 Use repository workflows for state-backed plans and all applies:
 
-- PRs receive a dev plan when ready for review.
-- Add `run-prd-plan` only when a production plan is required.
+- Check the current head's non-draft PR source run for `terraform-plan-dev`. Adding a label requests only its own work; it does not refresh required validation.
+- Add `run-prd-plan` only when a production plan is required. `deploy-dev` selects a dev apply instead of the default plan. Follow the [private plan restrictions](../docs/development-workflows.md#plans-and-deployments) for `verify-private-plans`.
 - Never run a local apply, direct import, targeted apply, or state move/removal.
 
 ## Universal constraints

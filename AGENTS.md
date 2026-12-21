@@ -1,5 +1,7 @@
 # platform-connectivity agent brief
 
+Follow the shared [delivery workflow](https://github.com/frasermolyneux/.github/blob/main/docs/delivery-workflow.md).
+
 ## Ownership
 
 This Terraform-only repository owns shared connectivity infrastructure for the Molyneux.IO tenant:
@@ -38,7 +40,7 @@ terraform -chdir=terraform validate
 git diff --check
 ```
 
-Use the PR workflows for state-backed plans. A production plan is opt-in through the `run-prd-plan` label. Never run a local apply.
+Use the PR workflows for state-backed plans. Check the current head's source run for `terraform-plan-dev`; label-only runs do not refresh it. `run-prd-plan` requests a production plan, `deploy-dev` selects a dev apply instead of the default plan, and `verify-private-plans` is restricted to [eligible PRs](docs/development-workflows.md#plans-and-deployments). Never run a local apply.
 
 ## Material constraints
 

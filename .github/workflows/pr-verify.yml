@@ -2,16 +2,18 @@ name: PR Verify
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review, labeled, unlabeled]
+    types: [opened, synchronize, reopened, ready_for_review, labeled]
 
 permissions: {}
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  # Even with cancellation disabled, a shared group replaces its pending run.
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}-${{ github.event.action == 'labeled' && format('control-{0}', github.run_id) || 'source' }}
+  cancel-in-progress: false
 
 jobs:
   terraform-plan-dev:
+    name: ${{ github.event.action == 'labeled' && 'dev-plan-not-requested' || 'terraform-plan-dev' }}
     permissions:
       contents: read
       id-token: write
