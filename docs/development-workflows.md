@@ -49,7 +49,8 @@ only `CLOUDFLARE_API_KEY` by name, never `secrets: inherit`; PR Verify requires
 that mapping, and only Production-bound jobs resolve its environment-scoped
 value. Called jobs receive no extra token permissions and use the same
 environments and Azure OIDC as source runs. Fork PRs receive neither Azure OIDC
-nor environment secrets, so their state-backed jobs cannot run.
+nor environment secrets, so their state-backed jobs start but cannot
+authenticate; that failure is expected, not a regression.
 
 Use the successful source run for the current head, not a skipped or control
 job, as evidence. State-backed PR jobs and the branch push plan use
