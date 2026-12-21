@@ -40,7 +40,7 @@ terraform -chdir=terraform validate
 git diff --check
 ```
 
-Use the PR workflows for state-backed plans. Check the current head's source run for `terraform-plan-dev`; label-only runs do not refresh it. `run-prd-plan` requests a production plan, `deploy-dev` selects a dev apply instead of the default plan, and `verify-private-plans` is restricted to [eligible PRs](docs/development-workflows.md#plans-and-deployments). Never run a local apply.
+Use the PR workflows for state-backed plans. On the current head's source run, `terraform-plan-dev` requires success from the selected dev preview or apply; label-only and branch push runs do not refresh it. `run-prd-plan` requests a production plan, `deploy-dev` selects a dev apply instead of the default plan, and `verify-private-plans` is restricted to [eligible PRs](docs/development-workflows.md#plans-and-deployments). Never run a local apply.
 
 ## Material constraints
 

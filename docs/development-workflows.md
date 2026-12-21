@@ -22,11 +22,16 @@ apply` or direct state mutation.
 ## Plans and deployments
 
 On non-draft PRs, `opened`, `synchronize`, `reopened` and `ready_for_review`
-run `terraform-plan-dev` by default. These source events also honor any
-control labels still present. Adding a label requests only its own work:
+run the required `terraform-plan-dev` check. It requires a successful
+`terraform-preview-dev` by default, or a successful `terraform-plan-and-apply-dev`
+when `deploy-dev` is present. The separate branch push plan
+(`terraform-plan-dev-push`) does not satisfy this check. Source events honor
+labels still present. Adding a label requests only its own work:
 
 - `deploy-dev` selects a Development plan **and apply** instead of the default
-  plan. Dependabot PRs cannot apply.
+  plan. Dependabot PRs cannot apply. If neither job ran, the required check
+  fails. Remove an ineligible `deploy-dev` label and revalidate with a new
+  source event, not a rerun of the old event.
 - `run-prd-plan` requests a Production plan without applying.
 - `verify-private-plans` requests private Development and Production plans
   only for same-repository PRs by owners, members or collaborators without

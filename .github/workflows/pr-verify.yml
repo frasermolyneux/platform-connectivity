@@ -12,8 +12,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  terraform-plan-dev:
-    name: ${{ github.event.action == 'labeled' && 'dev-plan-not-requested' || 'terraform-plan-dev' }}
+  terraform-preview-dev:
     permissions:
       contents: read
       id-token: write
@@ -79,6 +78,25 @@ jobs:
           AZURE_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
           AZURE_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
 
+  dev-validation:
+    name: ${{ github.event.action == 'labeled' && 'dev-validation-not-requested' || 'terraform-plan-dev' }}
+    needs: [terraform-preview-dev, terraform-plan-and-apply-dev]
+    if: ${{ always() && github.event.pull_request.draft == false && contains(fromJson('["opened","synchronize","reopened","ready_for_review"]'), github.event.action) }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require the selected Development job to succeed
+        env:
+          DEPLOY_DEV: ${{ contains(github.event.pull_request.labels.*.name, 'deploy-dev') }}
+          PREVIEW: ${{ needs.terraform-preview-dev.result }}
+          APPLY: ${{ needs.terraform-plan-and-apply-dev.result }}
+        run: |
+          case "$DEPLOY_DEV:$PREVIEW:$APPLY" in
+            false:success:skipped|true:skipped:success) exit 0 ;;
+            *)
+              echo "::error::Expected successful Development validation (deploy-dev=$DEPLOY_DEV, preview=$PREVIEW, apply=$APPLY)."
+              exit 1 ;;
+          esac
+
   terraform-plan-prd:
     permissions:
       contents: read
@@ -115,8 +133,8 @@ jobs:
           terraform -chdir=terraform plan -input=false -no-color -var-file=tfvars/prd.tfvars
 
   verify-private-plans:
-    needs: terraform-plan-dev
-    if: ${{ !cancelled() && (needs.terraform-plan-dev.result == 'success' || (github.event.action == 'labeled' && needs.terraform-plan-dev.result == 'skipped')) && github.event.pull_request.draft == false && github.event.pull_request.head.repo.full_name == github.repository && contains(fromJson('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association) && contains(github.event.pull_request.labels.*.name, 'verify-private-plans') && !contains(github.event.pull_request.labels.*.name, 'deploy-dev') && (contains(fromJson('["opened","synchronize","reopened","ready_for_review"]'), github.event.action) || (github.event.action == 'labeled' && github.event.label.name == 'verify-private-plans')) }}
+    needs: terraform-preview-dev
+    if: ${{ !cancelled() && (needs.terraform-preview-dev.result == 'success' || (github.event.action == 'labeled' && needs.terraform-preview-dev.result == 'skipped')) && github.event.pull_request.draft == false && github.event.pull_request.head.repo.full_name == github.repository && contains(fromJson('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association) && contains(github.event.pull_request.labels.*.name, 'verify-private-plans') && !contains(github.event.pull_request.labels.*.name, 'deploy-dev') && (contains(fromJson('["opened","synchronize","reopened","ready_for_review"]'), github.event.action) || (github.event.action == 'labeled' && github.event.label.name == 'verify-private-plans')) }}
     permissions:
       contents: read
       id-token: write
