@@ -14,7 +14,7 @@ on:
 permissions: {}
 
 jobs:
-  terraform-plan-dev:
+  terraform-plan-dev-push:
     permissions:
       contents: read
       id-token: write

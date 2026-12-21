@@ -21,12 +21,31 @@ apply` or direct state mutation.
 
 ## Plans and deployments
 
-Pull requests receive the configured development validation and plan.
-Production plans are opt-in through the repository's `run-prd-plan` label.
-Applies use the repository deployment workflows; a local plan does not
-authorize or replace a deployment review.
+On non-draft PRs, `opened`, `synchronize`, `reopened` and `ready_for_review`
+run the required `terraform-plan-dev` check. It requires a successful
+`terraform-preview-dev` by default, or a successful `terraform-plan-and-apply-dev`
+when `deploy-dev` is present. The separate branch push plan
+(`terraform-plan-dev-push`) does not satisfy this check. Source events honor
+labels still present. Adding a label requests only its own work:
 
-The optional `verify-private-plans` workflow uploads a bundle that can contain
+- `deploy-dev` selects a Development plan **and apply** instead of the default
+  plan. Dependabot PRs cannot apply. If neither job ran, the required check
+  fails. Remove an ineligible `deploy-dev` label and revalidate with a new
+  source event, not a rerun of the old event.
+- `run-prd-plan` requests a Production plan without applying.
+- `verify-private-plans` requests private Development and Production plans
+  only for same-repository PRs by owners, members or collaborators without
+  `deploy-dev`. Source events require a successful development plan first.
+
+Other labels start no jobs. Removing a label does not trigger PR Verify.
+Label events have separate concurrency groups and do not refresh the required
+`terraform-plan-dev` check. Use the successful source run for the current head,
+not a skipped job, as evidence. State-backed jobs retain their shared environment
+locks; a new workflow run does not interrupt an active plan or apply.
+Use the repository workflows for applies. A local plan does not authorize or
+replace a deployment review.
+
+The optional `verify-private-plans` job uploads a bundle that can contain
 credentials or sensitive state, even if the displayed plan appears harmless.
 Keep that bundle private and handle it according to the storage access and
 retention controls for the backend.
