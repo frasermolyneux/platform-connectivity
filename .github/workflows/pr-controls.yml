@@ -1,0 +1,28 @@
+name: PR Controls
+
+on:
+  pull_request:
+    types: [labeled]
+
+permissions: {}
+
+jobs:
+  # Keep label deliveries out of PR Verify's required source check suite.
+  # PR Verify repeats these guards; called jobs use environment-scoped secrets.
+  terraform-control:
+    if: >-
+      github.event_name == 'pull_request' && github.event.action == 'labeled' &&
+      github.event.pull_request.draft == false &&
+      contains(github.event.pull_request.labels.*.name, github.event.label.name) &&
+      ((github.event.label.name == 'deploy-dev' &&
+        github.event.pull_request.user.login != 'dependabot[bot]') ||
+       github.event.label.name == 'run-prd-plan' ||
+       (github.event.label.name == 'verify-private-plans' &&
+        github.event.pull_request.head.repo.full_name == github.repository &&
+        contains(fromJson('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association) &&
+        !contains(github.event.pull_request.labels.*.name, 'deploy-dev')))
+    permissions:
+      contents: read
+      id-token: write
+      pull-requests: write
+    uses: ./.github/workflows/pr-verify.yml

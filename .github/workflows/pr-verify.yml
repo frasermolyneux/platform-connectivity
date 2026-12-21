@@ -2,12 +2,16 @@ name: PR Verify
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review, labeled]
+    types: [opened, synchronize, reopened, ready_for_review]
+  # PR Controls calls this workflow for one label addition. Its runs use the
+  # caller's context and job-name prefix, outside the required source suite.
+  workflow_call:
 
 permissions: {}
 
 concurrency:
-  # Even with cancellation disabled, a shared group replaces its pending run.
+  # A newer source run replaces a pending one for the same PR; each control
+  # call gets its own group so it cannot replace pending source validation.
   group: ${{ github.workflow }}-${{ github.event.pull_request.number }}-${{ github.event.action == 'labeled' && format('control-{0}', github.run_id) || 'source' }}
   cancel-in-progress: false
 
@@ -17,11 +21,16 @@ jobs:
       contents: read
       id-token: write
       pull-requests: write
-    if: github.event.pull_request.draft == false && !contains(github.event.pull_request.labels.*.name, 'deploy-dev') && contains(fromJson('["opened","synchronize","reopened","ready_for_review"]'), github.event.action)
+    if: >-
+      github.event_name == 'pull_request' && github.event.pull_request.draft == false &&
+      startsWith(github.workflow_ref, format('{0}/.github/workflows/pr-verify.yml@', github.repository)) &&
+      contains(fromJson('["opened","synchronize","reopened","ready_for_review"]'), github.event.action) &&
+      !contains(github.event.pull_request.labels.*.name, 'deploy-dev')
     environment: Development
     runs-on: ubuntu-latest
     concurrency:
       group: ${{ github.repository }}-dev
+      queue: max
     env:
       TF_VAR_cloudflare_api_token: ${{ secrets.CLOUDFLARE_API_KEY }}
       AZURE_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
@@ -61,11 +70,19 @@ jobs:
       contents: read
       id-token: write
       pull-requests: write
-    if: github.event.pull_request.draft == false && github.event.pull_request.user.login != 'dependabot[bot]' && contains(github.event.pull_request.labels.*.name, 'deploy-dev') && (contains(fromJson('["opened","synchronize","reopened","ready_for_review"]'), github.event.action) || (github.event.action == 'labeled' && github.event.label.name == 'deploy-dev'))
+    if: >-
+      github.event_name == 'pull_request' && github.event.pull_request.draft == false &&
+      github.event.pull_request.user.login != 'dependabot[bot]' &&
+      contains(github.event.pull_request.labels.*.name, 'deploy-dev') &&
+      ((startsWith(github.workflow_ref, format('{0}/.github/workflows/pr-verify.yml@', github.repository)) &&
+        contains(fromJson('["opened","synchronize","reopened","ready_for_review"]'), github.event.action)) ||
+       (startsWith(github.workflow_ref, format('{0}/.github/workflows/pr-controls.yml@', github.repository)) &&
+        github.event.action == 'labeled' && github.event.label.name == 'deploy-dev'))
     environment: Development
     runs-on: ubuntu-latest
     concurrency:
       group: ${{ github.repository }}-dev
+      queue: max
     env:
       TF_VAR_cloudflare_api_token: ${{ secrets.CLOUDFLARE_API_KEY }}
     steps:
@@ -78,10 +95,12 @@ jobs:
           AZURE_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
           AZURE_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
 
+  # Only direct source runs publish this required context. A called run's job
+  # carries the PR Controls prefix; this job fails if the selected path skipped.
   dev-validation:
-    name: ${{ github.event.action == 'labeled' && 'dev-validation-not-requested' || 'terraform-plan-dev' }}
+    name: terraform-plan-dev
     needs: [terraform-preview-dev, terraform-plan-and-apply-dev]
-    if: ${{ always() && github.event.pull_request.draft == false && contains(fromJson('["opened","synchronize","reopened","ready_for_review"]'), github.event.action) }}
+    if: ${{ always() && github.event_name == 'pull_request' && github.event.pull_request.draft == false && contains(fromJson('["opened","synchronize","reopened","ready_for_review"]'), github.event.action) }}
     runs-on: ubuntu-latest
     steps:
       - name: Require the selected Development job to succeed
@@ -102,11 +121,18 @@ jobs:
       contents: read
       id-token: write
       pull-requests: write
-    if: github.event.pull_request.draft == false && contains(github.event.pull_request.labels.*.name, 'run-prd-plan') && (contains(fromJson('["opened","synchronize","reopened","ready_for_review"]'), github.event.action) || (github.event.action == 'labeled' && github.event.label.name == 'run-prd-plan'))
+    if: >-
+      github.event_name == 'pull_request' && github.event.pull_request.draft == false &&
+      contains(github.event.pull_request.labels.*.name, 'run-prd-plan') &&
+      ((startsWith(github.workflow_ref, format('{0}/.github/workflows/pr-verify.yml@', github.repository)) &&
+        contains(fromJson('["opened","synchronize","reopened","ready_for_review"]'), github.event.action)) ||
+       (startsWith(github.workflow_ref, format('{0}/.github/workflows/pr-controls.yml@', github.repository)) &&
+        github.event.action == 'labeled' && github.event.label.name == 'run-prd-plan'))
     environment: Production
     runs-on: ubuntu-latest
     concurrency:
       group: ${{ github.repository }}-prd
+      queue: max
     env:
       TF_VAR_cloudflare_api_token: ${{ secrets.CLOUDFLARE_API_KEY }}
       TF_VAR_cloudflare_account_id: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
@@ -134,7 +160,18 @@ jobs:
 
   verify-private-plans:
     needs: terraform-preview-dev
-    if: ${{ !cancelled() && (needs.terraform-preview-dev.result == 'success' || (github.event.action == 'labeled' && needs.terraform-preview-dev.result == 'skipped')) && github.event.pull_request.draft == false && github.event.pull_request.head.repo.full_name == github.repository && contains(fromJson('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association) && contains(github.event.pull_request.labels.*.name, 'verify-private-plans') && !contains(github.event.pull_request.labels.*.name, 'deploy-dev') && (contains(fromJson('["opened","synchronize","reopened","ready_for_review"]'), github.event.action) || (github.event.action == 'labeled' && github.event.label.name == 'verify-private-plans')) }}
+    if: >-
+      github.event_name == 'pull_request' && !cancelled() && github.event.pull_request.draft == false &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      contains(fromJson('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association) &&
+      contains(github.event.pull_request.labels.*.name, 'verify-private-plans') &&
+      !contains(github.event.pull_request.labels.*.name, 'deploy-dev') &&
+      ((startsWith(github.workflow_ref, format('{0}/.github/workflows/pr-verify.yml@', github.repository)) &&
+        contains(fromJson('["opened","synchronize","reopened","ready_for_review"]'), github.event.action) &&
+        needs.terraform-preview-dev.result == 'success') ||
+       (startsWith(github.workflow_ref, format('{0}/.github/workflows/pr-controls.yml@', github.repository)) &&
+        github.event.action == 'labeled' && github.event.label.name == 'verify-private-plans' &&
+        needs.terraform-preview-dev.result == 'skipped'))
     permissions:
       contents: read
       id-token: write
@@ -150,6 +187,7 @@ jobs:
     runs-on: ubuntu-latest
     concurrency:
       group: ${{ github.repository }}-${{ matrix.name }}
+      queue: max
     env:
       TF_VAR_cloudflare_api_token: ${{ secrets.CLOUDFLARE_API_KEY }}
       TF_VAR_cloudflare_account_id: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}

@@ -22,11 +22,16 @@ apply` or direct state mutation.
 ## Plans and deployments
 
 On non-draft PRs, `opened`, `synchronize`, `reopened` and `ready_for_review`
-run the required `terraform-plan-dev` check. It requires a successful
-`terraform-preview-dev` by default, or a successful `terraform-plan-and-apply-dev`
-when `deploy-dev` is present. The separate branch push plan
-(`terraform-plan-dev-push`) does not satisfy this check. Source events honor
-labels still present. Adding a label requests only its own work:
+trigger PR Verify, which runs the required `terraform-plan-dev` check. It
+requires a successful `terraform-preview-dev` by default, or a successful
+`terraform-plan-and-apply-dev` when `deploy-dev` is present. The separate branch
+push plan (`terraform-plan-dev-push`) does not satisfy this check. Source events
+honor labels still present.
+
+Label additions trigger only PR Controls, which calls PR Verify for one exact
+request. Its jobs are prefixed with `terraform-control /` in a separate check
+suite, so label activity cannot replace or refresh the required source check.
+Adding a label requests only its own work:
 
 - `deploy-dev` selects a Development plan **and apply** instead of the default
   plan. Dependabot PRs cannot apply. If neither job ran, the required check
@@ -37,11 +42,16 @@ labels still present. Adding a label requests only its own work:
   only for same-repository PRs by owners, members or collaborators without
   `deploy-dev`. Source events require a successful development plan first.
 
-Other labels start no jobs. Removing a label does not trigger PR Verify.
-Label events have separate concurrency groups and do not refresh the required
-`terraform-plan-dev` check. Use the successful source run for the current head,
-not a skipped job, as evidence. State-backed jobs retain their shared environment
-locks; a new workflow run does not interrupt an active plan or apply.
+Other label additions skip the PR Controls job, and removing a label triggers
+neither workflow. Both workflows guard the label, the PR author and repository
+boundaries. PR Verify also checks which workflow invoked it. Called jobs receive
+no inherited secrets or extra token permissions; they use the same environments
+and Azure OIDC as source runs.
+
+Use the successful source run for the current head, not a skipped or control
+job, as evidence. State-backed PR jobs retain their shared environment locks and
+queue rather than replace another pending PR job; a new workflow run does not
+interrupt an active plan or apply.
 Use the repository workflows for applies. A local plan does not authorize or
 replace a deployment review.
 
