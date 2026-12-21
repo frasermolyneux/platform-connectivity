@@ -40,7 +40,7 @@ terraform -chdir=terraform validate
 git diff --check
 ```
 
-Use the PR workflows for state-backed plans. On the current head's PR Verify source run, `terraform-plan-dev` requires success from the selected dev preview or apply; PR Controls label runs and branch push runs do not refresh it. Adding `run-prd-plan` requests a production plan, `deploy-dev` selects a dev apply instead of the default plan, and `verify-private-plans` is restricted to [eligible PRs](docs/development-workflows.md#plans-and-deployments). PR Controls calls PR Verify only for those exact label additions; keep the guards in both workflows aligned. Never run a local apply.
+Use the PR workflows for state-backed plans. On the current head's PR Verify source run, `terraform-plan-dev` requires success from the selected dev preview or apply; PR Controls label runs and branch push runs do not refresh it. Adding `run-prd-plan` requests a production plan, `deploy-dev` selects a dev apply instead of the default plan, and `verify-private-plans` is restricted to [eligible PRs](docs/development-workflows.md#plans-and-deployments). PR Controls calls PR Verify only for those exact label additions; keep the guards in both workflows aligned and pass only the named `CLOUDFLARE_API_KEY`, never `secrets: inherit`. Never run a local apply.
 
 ## Material constraints
 

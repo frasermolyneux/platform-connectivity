@@ -44,14 +44,18 @@ Adding a label requests only its own work:
 
 Other label additions skip the PR Controls job, and removing a label triggers
 neither workflow. Both workflows guard the label, the PR author and repository
-boundaries. PR Verify also checks which workflow invoked it. Called jobs receive
-no inherited secrets or extra token permissions; they use the same environments
-and Azure OIDC as source runs.
+boundaries. PR Verify also checks which workflow invoked it. PR Controls passes
+only `CLOUDFLARE_API_KEY` by name, never `secrets: inherit`; PR Verify requires
+that mapping, and only Production-bound jobs resolve its environment-scoped
+value. Called jobs receive no extra token permissions and use the same
+environments and Azure OIDC as source runs. Fork PRs receive neither Azure OIDC
+nor environment secrets, so their state-backed jobs cannot run.
 
 Use the successful source run for the current head, not a skipped or control
-job, as evidence. State-backed PR jobs retain their shared environment locks and
-queue rather than replace another pending PR job; a new workflow run does not
-interrupt an active plan or apply.
+job, as evidence. State-backed PR jobs and the branch push plan use
+`queue: max` in their shared environment groups, so they do not replace pending
+work. Deployment workflows in those groups keep the default policy. A new
+workflow run does not interrupt an active plan or apply.
 Use the repository workflows for applies. A local plan does not authorize or
 replace a deployment review.
 

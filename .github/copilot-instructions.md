@@ -28,7 +28,7 @@ Run `git diff --check` for every change. Markdown or Copilot-configuration-only 
 Use repository workflows for state-backed plans and all applies:
 
 - On non-draft PR source events, PR Verify's `terraform-plan-dev` requires success from the selected dev preview or apply. Neither a branch push plan nor a PR Controls label run refreshes this required check.
-- Add `run-prd-plan` only when a production plan is required. `deploy-dev` selects a dev apply instead of the default plan. Follow the [private plan restrictions](../docs/development-workflows.md#plans-and-deployments) for `verify-private-plans`. PR Controls calls PR Verify only for these exact label additions; keep both workflows' guards aligned and never pass inherited secrets.
+- Add `run-prd-plan` only when a production plan is required. `deploy-dev` selects a dev apply instead of the default plan. Follow the [private plan restrictions](../docs/development-workflows.md#plans-and-deployments) for `verify-private-plans`. PR Controls calls PR Verify only for these exact label additions; keep both workflows' guards aligned and pass only the named `CLOUDFLARE_API_KEY`, never `secrets: inherit`.
 - Never run a local apply, direct import, targeted apply, or state move/removal.
 
 ## Universal constraints

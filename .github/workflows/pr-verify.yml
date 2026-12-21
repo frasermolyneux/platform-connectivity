@@ -6,6 +6,10 @@ on:
   # PR Controls calls this workflow for one label addition. Its runs use the
   # caller's context and job-name prefix, outside the required source suite.
   workflow_call:
+    secrets:
+      CLOUDFLARE_API_KEY:
+        description: Passed by name; only Production-bound jobs resolve the environment value.
+        required: true
 
 permissions: {}
 
@@ -96,7 +100,8 @@ jobs:
           AZURE_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
 
   # Only direct source runs publish this required context. A called run's job
-  # carries the PR Controls prefix; this job fails if the selected path skipped.
+  # carries the PR Controls prefix. This job must not skip on a source event; it
+  # fails for any other caller or unless the selected path succeeded.
   dev-validation:
     name: terraform-plan-dev
     needs: [terraform-preview-dev, terraform-plan-and-apply-dev]
@@ -105,14 +110,15 @@ jobs:
     steps:
       - name: Require the selected Development job to succeed
         env:
+          DIRECT_SOURCE: ${{ startsWith(github.workflow_ref, format('{0}/.github/workflows/pr-verify.yml@', github.repository)) }}
           DEPLOY_DEV: ${{ contains(github.event.pull_request.labels.*.name, 'deploy-dev') }}
           PREVIEW: ${{ needs.terraform-preview-dev.result }}
           APPLY: ${{ needs.terraform-plan-and-apply-dev.result }}
         run: |
-          case "$DEPLOY_DEV:$PREVIEW:$APPLY" in
-            false:success:skipped|true:skipped:success) exit 0 ;;
+          case "$DIRECT_SOURCE:$DEPLOY_DEV:$PREVIEW:$APPLY" in
+            true:false:success:skipped|true:true:skipped:success) exit 0 ;;
             *)
-              echo "::error::Expected successful Development validation (deploy-dev=$DEPLOY_DEV, preview=$PREVIEW, apply=$APPLY)."
+              echo "::error::Expected successful Development validation from a direct PR Verify source run (direct=$DIRECT_SOURCE, deploy-dev=$DEPLOY_DEV, preview=$PREVIEW, apply=$APPLY)."
               exit 1 ;;
           esac
 

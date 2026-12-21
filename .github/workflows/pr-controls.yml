@@ -8,7 +8,8 @@ permissions: {}
 
 jobs:
   # Keep label deliveries out of PR Verify's required source check suite.
-  # PR Verify repeats these guards; called jobs use environment-scoped secrets.
+  # PR Verify repeats these guards. Pass only the named secret, never inherit:
+  # called jobs resolve it from their own environment.
   terraform-control:
     if: >-
       github.event_name == 'pull_request' && github.event.action == 'labeled' &&
@@ -26,3 +27,5 @@ jobs:
       id-token: write
       pull-requests: write
     uses: ./.github/workflows/pr-verify.yml
+    secrets:
+      CLOUDFLARE_API_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
