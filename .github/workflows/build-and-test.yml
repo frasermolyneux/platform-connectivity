@@ -14,7 +14,7 @@ on:
 permissions: {}
 
 jobs:
-  terraform-plan-dev:
+  terraform-plan-dev-push:
     permissions:
       contents: read
       id-token: write
@@ -22,6 +22,7 @@ jobs:
     environment: Development
     concurrency:
       group: ${{ github.repository }}-dev
+      queue: max
     env:
       TF_VAR_cloudflare_api_token: ${{ secrets.CLOUDFLARE_API_KEY }}
       ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
