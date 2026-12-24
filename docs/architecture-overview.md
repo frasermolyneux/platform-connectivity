@@ -17,9 +17,8 @@ This repository uses Terraform to manage shared tenant DNS connectivity.
 ## DNS providers and ownership
 
 Zone JSON declares Azure or Cloudflare DNS. Azure zones use grouped record
-collections; Cloudflare zones use `records[]`. The JSON files are the source of
-truth for desired configuration; this document describes behavior, not a zone
-inventory.
+collections; Cloudflare zones use `records[]`. The JSON files describe the
+resources owned by this stack, not a complete inventory of live records.
 
 During migration an Azure zone may also declare a nested `cloudflare` object.
 Both zone resources remain managed, while `dns_zones` continues to expose the
@@ -27,6 +26,17 @@ Azure zone until the migration is complete. Only explicitly listed Cloudflare
 records are managed; workload-owned records remain with their owners. Adopt
 existing zones and DNSSEC through `import_existing`, which resolves identifiers
 at plan time without committing them.
+
+An empty record collection means this stack declares no records through that
+collection for that provider; it does not mean the zone is empty, unused, or
+safe to remove. Other stacks can own records in the same zone. For example,
+`geo-location.net` retains an Azure zone and a managed Cloudflare zone here,
+while the
+[geo-location workload](https://github.com/frasermolyneux/geo-location/blob/main/terraform/dns_records.tf)
+owns its web DNS records in Cloudflare. The `dns_zones` output identifies the
+Azure zone for this dual-provider configuration; it does not establish which
+provider is authoritative. Check delegation, live records, consumers, and
+ownership before changing either zone or its output.
 
 Cloudflare zones default to `management: external`, which limits this stack to
 the explicitly configured records and hostname origin TLS overrides. Setting
@@ -136,20 +146,15 @@ Non-catalog hosts are not eligible for this catalog-alias exclusion.
 
 Worker tests use Node's built-in runner:
 `node --test maintenance/worker.test.mjs`.
-IDP and Radar maintenance bypass is limited to the exact callback/service
-path-method pairs in `maintenance/worker.mjs`; `/signin-oidc` is POST-only.
-There is no cookie/header blanket exemption. Login initiation and anonymous
-collector discovery remain subject to maintenance.
 
-For registered `idp.molyneux.io` and `radar.molyneux.io`, the Worker bypasses
-maintenance only for the evidenced OAuth callback and service endpoint methods
-listed in `maintenance/worker.mjs`. Radar's inventory events endpoint is
-anonymous at the application routing layer but requires signature verification.
-The Worker does not authenticate requests; origin authorization and webhook
-verification remain authoritative. Other requests, including login and IDP's
-anonymous collector discovery, remain subject to maintenance even when they
-carry cookies or an Authorization header. These hostnames are not enrolled or
-proxied by this policy alone.
+The enrolled and proxied `idp.molyneux.io` and `radar.molyneux.io` hosts bypass
+maintenance only for the exact callback and service path-method pairs in
+`maintenance/worker.mjs`; `/signin-oidc` is POST-only. Radar's inventory events
+endpoint is anonymous at the application routing layer but requires signature
+verification. The Worker does not authenticate requests; origin authorization
+and webhook verification remain authoritative. Login initiation, anonymous
+collector discovery, and other requests remain subject to maintenance; cookies
+and Authorization headers do not provide a blanket exemption.
 
 TripSidekick's `.app` and `.net` zones, Talkwithtiles, BQBA and DM Electrical
 use zone-owned Single Redirect rules for their public catalog aliases, retaining
