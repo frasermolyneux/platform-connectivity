@@ -58,9 +58,7 @@ protections. Human sign-in and other paths remain subject to the check.
 Managed Cloudflare zone snapshots set the minimum edge TLS version to 1.2.
 Newly imported zones that do not yet declare settings retain their existing
 Cloudflare TLS minimum until their settings are reviewed.
-Page Rules retain destruction protection. The retired tcadmin Page Rule has
-a dedicated zero-instance resource and moved block to allow only its deletion;
-review that deletion in the production plan.
+Page Rules retain destruction protection.
 
 `managed_waf_hostnames` declares exact proxied HTTP service hostnames and
 enables the plan-appropriate managed WAF: the Free Managed Ruleset on Free
